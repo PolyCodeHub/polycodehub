@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PolyCodeHub</title>
+<meta name="claude:search" content="PolyCodeHub: сайт для подготовки к работам по информатике для 7–11 классов. Ученик выбирает класс, тип заданий (тренировочные или контрольные) и открывает нужную работу. Пока это каркас с заготовками вместо заданий.">
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{--blue:#1c4369;--red:#bf1718;--sky:#d0eafc}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:#fdfeff;color:var(--blue);font:300 18px/1.5 Jost,Futura,system-ui,sans-serif}
+#bg,#art{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#bg{color:var(--sky);opacity:.55}
+#art{display:none;position:absolute;height:36vh;bottom:auto}
+main{position:relative;max-width:760px;margin:0 auto;padding:40px 20px}
+nav{min-height:27px;font-size:15px;margin-bottom:20px}
+nav a{color:inherit}
+h1{font-weight:400;font-size:clamp(28px,6vw,42px);line-height:1.15;text-transform:uppercase;margin:0 0 12px}
+p{margin:0 0 32px}
+.list{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.btn{display:flex;align-items:center;gap:16px;min-height:84px;padding:18px 22px;border-radius:18px;background:var(--blue);border:2px solid var(--blue);color:#fff;font-weight:400;font-size:21px;text-decoration:none;transition:background .15s,color .15s}
+.btn:hover{background:#fff;color:var(--blue)}
+.btn:focus-visible{outline:3px solid var(--red);outline-offset:3px}
+.num{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#fff;border:3px solid var(--red);color:var(--blue);font-size:20px}
+.stub{grid-column:1/-1;background:#fff;border:2px solid var(--blue);border-radius:18px;padding:22px}
+.home{background:radial-gradient(circle at 15% 10%,#17146a,transparent 55%),radial-gradient(circle at 100% 100%,#43189c,transparent 45%),#08053a;color:#fff}
+.home #bg{color:#6f7fd0;opacity:.22}
+.home #art{display:block}
+.home main{padding-top:calc(36vh + 16px);padding-bottom:40px}
+.home nav{display:none}
+.home .btn{background:#fff;border-color:#fff;color:var(--blue);justify-content:center}
+.home .btn:hover{background:transparent;color:#fff}
+@media (prefers-reduced-motion:reduce){.btn{transition:none}}
+footer{margin-top:48px;padding-top:16px;border-top:1px solid;font-size:15px}
+footer a{color:inherit}
+main{display:flex;flex-direction:column;min-height:100vh;padding-bottom:24px}
+.home main{padding-bottom:24px}
+footer{margin-top:auto}
+#content{margin-bottom:48px}
+button{font:inherit;margin-top:12px;padding:8px 18px;border-radius:10px;border:2px solid var(--blue);background:#fff;color:var(--blue);cursor:pointer}
+.home h1{text-transform:none;font-size:clamp(44px,10vw,72px)}
+</style>
+</head>
+<body>
+<svg id="bg" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice" fill="none" stroke="currentColor" aria-hidden="true"><path d="M-50 -40 C 250 -180, 550 120, 850 -80 S 1200 0, 1300 -100"/><path d="M-50 -18 C 250 -154, 550 137, 850 -58 S 1200 22, 1300 -78"/><path d="M-50 4 C 250 -128, 550 154, 850 -36 S 1200 44, 1300 -56"/><path d="M-50 26 C 250 -102, 550 171, 850 -14 S 1200 66, 1300 -34"/><path d="M-50 48 C 250 -76, 550 188, 850 8 S 1200 88, 1300 -12"/><path d="M-50 70 C 250 -50, 550 205, 850 30 S 1200 110, 1300 10"/><path d="M-50 92 C 250 -24, 550 222, 850 52 S 1200 132, 1300 32"/><path d="M-50 114 C 250 2, 550 239, 850 74 S 1200 154, 1300 54"/><path d="M-50 136 C 250 28, 550 256, 850 96 S 1200 176, 1300 76"/><path d="M-50 158 C 250 54, 550 273, 850 118 S 1200 198, 1300 98"/><path d="M-50 180 C 250 80, 550 290, 850 140 S 1200 220, 1300 120"/><path d="M-50 202 C 250 106, 550 307, 850 162 S 1200 242, 1300 142"/><path d="M-50 224 C 250 132, 550 324, 850 184 S 1200 264, 1300 164"/><path d="M-50 246 C 250 158, 550 341, 850 206 S 1200 286, 1300 186"/><path d="M-50 268 C 250 184, 550 358, 850 228 S 1200 308, 1300 208"/><path d="M-50 290 C 250 210, 550 375, 850 250 S 1200 330, 1300 230"/><path d="M-50 312 C 250 236, 550 392, 850 272 S 1200 352, 1300 252"/><path d="M-50 334 C 250 262, 550 409, 850 294 S 1200 374, 1300 274"/><path d="M-50 356 C 250 288, 550 426, 850 316 S 1200 396, 1300 296"/><path d="M-50 378 C 250 314, 550 443, 850 338 S 1200 418, 1300 318"/><path d="M-50 400 C 250 340, 550 460, 850 360 S 1200 440, 1300 340"/><path d="M-50 422 C 250 366, 550 477, 850 382 S 1200 462, 1300 362"/><path d="M-50 444 C 250 392, 550 494, 850 404 S 1200 484, 1300 384"/><path d="M-50 466 C 250 418, 550 511, 850 426 S 1200 506, 1300 406"/><path d="M-50 488 C 250 444, 550 528, 850 448 S 1200 528, 1300 428"/><path d="M-50 510 C 250 470, 550 545, 850 470 S 1200 550, 1300 450"/><path d="M-50 532 C 250 496, 550 562, 850 492 S 1200 572, 1300 472"/><path d="M-50 554 C 250 522, 550 579, 850 514 S 1200 594, 1300 494"/><path d="M-50 576 C 250 548, 550 596, 850 536 S 1200 616, 1300 516"/><path d="M-50 598 C 250 574, 550 613, 850 558 S 1200 638, 1300 538"/><path d="M-50 620 C 250 600, 550 630, 850 580 S 1200 660, 1300 560"/><path d="M-50 642 C 250 626, 550 647, 850 602 S 1200 682, 1300 582"/><path d="M-50 664 C 250 652, 550 664, 850 624 S 1200 704, 1300 604"/><path d="M-50 686 C 250 678, 550 681, 850 646 S 1200 726, 1300 626"/><path d="M-50 708 C 250 704, 550 698, 850 668 S 1200 748, 1300 648"/><path d="M-50 730 C 250 730, 550 715, 850 690 S 1200 770, 1300 670"/><path d="M-50 752 C 250 756, 550 732, 850 712 S 1200 792, 1300 692"/><path d="M-50 774 C 250 782, 550 749, 850 734 S 1200 814, 1300 714"/><path d="M-50 796 C 250 808, 550 766, 850 756 S 1200 836, 1300 736"/><path d="M-50 818 C 250 834, 550 783, 850 778 S 1200 858, 1300 758"/><path d="M-50 840 C 250 860, 550 800, 850 800 S 1200 880, 1300 780"/><path d="M-50 862 C 250 886, 550 817, 850 822 S 1200 902, 1300 802"/><path d="M-50 884 C 250 912, 550 834, 850 844 S 1200 924, 1300 824"/></svg>
+<svg id="art" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+<path fill="none" stroke="#e0393a" stroke-width="1.5" d="M330 -10C230 90 260 190 390 170S560 90 540 140S500 250 580 240S760 100 750 120S590 340 720 330S1050 230 1150 140S1070 330 1220 290"/>
+<g fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round">
+<circle cx="900" cy="150" r="42"/><ellipse cx="900" cy="150" rx="86" ry="20" transform="rotate(-20 900 150)"/>
+<circle cx="680" cy="400" r="34"/><path d="M652 385q25 14 58 4M648 405q30 8 40 0t28 6M660 423q20-8 40 2"/>
+<circle cx="900" cy="390" r="17"/><ellipse cx="900" cy="390" rx="33" ry="8" transform="rotate(20 900 390)"/>
+<circle cx="1010" cy="50" r="10"/>
+<g transform="translate(520 75) rotate(28)"><path d="M-34 0C-15-20 15-20 36-8V8C15 20-15 20-34 0ZM16-15l26-10-6 19M16 15l26 10-6-19M36-6l18 6-18 6"/><circle cx="-4" cy="0" r="7"/></g>
+<path d="M640 35Q640 55 652.0 55Q640 55 640 75Q640 55 628.0 55Q640 55 640 35Z"/><path d="M390 282Q390 300 400.8 300Q390 300 390 318Q390 300 379.2 300Q390 300 390 282Z"/><path d="M490 356Q490 370 498.4 370Q490 370 490 384Q490 370 481.6 370Q490 370 490 356Z"/><path d="M1090 118Q1090 130 1097.2 130Q1090 130 1090 142Q1090 130 1082.8 130Q1090 130 1090 118Z"/><path d="M1100 408Q1100 430 1113.2 430Q1100 430 1100 452Q1100 430 1086.8 430Q1100 430 1100 408Z"/><path d="M1030 320Q1030 330 1036.0 330Q1030 330 1030 340Q1030 330 1024.0 330Q1030 330 1030 320Z"/></g></svg>
+<main>
+<nav id="crumbs"></nav>
+<h1 id="title"></h1>
+<p id="intro"></p>
+<div id="content" class="list"></div>
+<footer>
+<div>Автор: Вострикова Полина Владимировна, учитель информатики ГБОУ ММШ</div>
+<div>Telegram: <a href="https://t.me/polinaVVladimirovna" target="_blank" rel="noopener">@polinaVVladimirovna</a> · MAX: ссылка скоро появится</div>
+</footer>
+</main>
+<script>
+// Списки работ: сюда добавляются названия и (позже) сами задания
+const CLASSES = [7,8,9,10,11];
+const TYPES = {training:'Тренировочные задания', control:'Контрольные задания'};
+const WORKS = ['Работа 1','Работа 2','Работа 3'];
+
+const $ = id => document.getElementById(id);
+const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+// свежая версия файла с сайта; null, если файла нет
+const load = async path => {
+  try { const r = await fetch(`${path}?t=${Date.now()}`, {cache:'no-store'}); return r.ok ? await r.json() : null; }
+  catch { return null; }
+};
+
+async function showControl(id){
+  const here = location.hash;
+  $('content').innerHTML = '<div class="stub">Проверяю, открыта ли работа…</div>';
+  const [keys, work] = await Promise.all([load('keys.json'), load(`control/${id}.json`)]);
+  let text = null;
+  if (keys?.[id] && work) try {
+    const key = await crypto.subtle.importKey('raw', b64(keys[id]), 'AES-GCM', false, ['decrypt']);
+    text = new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM', iv:b64(work.iv)}, key, b64(work.data)));
+  } catch {}
+  if (location.hash !== here) return;
+  const box = document.createElement('div');
+  box.className = 'stub';
+  if (text === null){
+    box.innerHTML = '🔒 Работа закрыта. Учитель откроет её на уроке.<br><button type="button">Проверить ещё раз</button>';
+    box.querySelector('button').onclick = () => showControl(id);
+  } else {
+    box.style.whiteSpace = 'pre-wrap';
+    box.textContent = text;
+  }
+  $('content').replaceChildren(box);
+}
+
+async function markLocks(cls){
+  const here = location.hash, keys = await load('keys.json') || {};
+  if (location.hash !== here) return;
+  document.querySelectorAll('#content .btn').forEach((a,i) => a.append(keys[`${cls}-${i+1}`] ? ' · открыта' : ' 🔒'));
+}
+const btn = (hash,text,num) => `<a class="btn" href="#${hash}">${num ? `<span class="num">${num}</span>` : ''}${text}</a>`;
+
+function render(){
+  const m = location.hash.slice(1).match(/^class-(\d+)(?:-(training|control)(?:-(\d+))?)?$/);
+  let cls = m && +m[1], type = m && m[2], n = m && m[3] && +m[3];
+  if (!CLASSES.includes(cls)) cls = type = n = null;
+  if (n && !WORKS[n-1]) n = null;
+
+  const crumbs = [];
+  let title, intro, content;
+  if (!cls){
+    title = 'PolyCodeHub';
+    intro = 'Информатика: тренировочные и контрольные задания. Выбери свой класс.';
+    content = CLASSES.map(c => btn('class-'+c, c+' класс')).join('');
+  } else {
+    crumbs.push('<a href="#home">Главная</a>');
+    if (!type){
+      title = cls+' класс';
+      intro = 'Что будем делать?';
+      content = Object.entries(TYPES).map(([k,v]) => btn(`class-${cls}-${k}`, v)).join('');
+    } else {
+      crumbs.push(`<a href="#class-${cls}">${cls} класс</a>`);
+      if (!n){
+        title = TYPES[type];
+        intro = cls+' класс. Выбери работу.';
+        content = WORKS.map((w,i) => btn(`class-${cls}-${type}-${i+1}`, w, i+1)).join('');
+      } else {
+        crumbs.push(`<a href="#class-${cls}-${type}">${TYPES[type]}</a>`);
+        title = WORKS[n-1];
+        intro = `${cls} класс · ${TYPES[type].toLowerCase()}`;
+        content = [1,2,3].map(i => `<div class="stub">Задание ${i}: здесь будет условие и поле для ответа</div>`).join('');
+      }
+    }
+  }
+  $('crumbs').innerHTML = crumbs.join(' / ');
+  $('title').textContent = title;
+  $('intro').textContent = intro;
+  $('content').innerHTML = content;
+  document.body.classList.toggle('home', !cls);
+  if (type === 'control') n ? showControl(`${cls}-${n}`) : markLocks(cls);
+  scrollTo(0,0);
+}
+addEventListener('hashchange', render);
+render();
+</script>
+</body>
+</html>
