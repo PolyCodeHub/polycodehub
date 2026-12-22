@@ -41,7 +41,9 @@ footer{margin-top:auto}
 button{font:inherit;margin-top:12px;padding:8px 18px;border-radius:10px;border:2px solid var(--blue);background:#fff;color:var(--blue);cursor:pointer}
 .home h1{text-transform:none;font-size:clamp(44px,10vw,72px)}
 #view{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;background:#fff}
-#view button{align-self:flex-start;margin:6px 10px;padding:4px 12px;font-size:15px}
+#view header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;background:linear-gradient(100deg,#17146a,#08053a 55%,#43189c);color:#fff;border-bottom:2px solid var(--red);font-weight:400}
+#view button{margin:0;padding:6px 14px;font-size:15px;background:transparent;border-color:#fff;color:#fff}
+#view button:hover{background:#fff;color:var(--blue)}
 #view iframe{flex:1;width:100%;border:0}
 </style>
 </head>
@@ -67,10 +69,9 @@ button{font:inherit;margin-top:12px;padding:8px 18px;border-radius:10px;border:2
 </footer>
 </main>
 <script>
-// Списки работ: сюда добавляются названия и (позже) сами задания
+// Списки работ лежат в works.json: его заполняет админка
 const CLASSES = [7,8,9,10,11];
 const TYPES = {training:'Тренировочные задания', control:'Контрольные задания'};
-const WORKS = ['Работа 1','Работа 2','Работа 3'];
 
 const $ = id => document.getElementById(id);
 const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
@@ -84,9 +85,9 @@ const load = async path => {
 function showPage(html){
   const view = document.createElement('div');
   view.id = 'view';
-  view.innerHTML = '<button type="button">← Выйти из работы</button><iframe title="Работа"></iframe>';
+  view.innerHTML = '<header><button type="button">← Выйти из работы</button><span>PolyCodeHub</span></header><iframe title="Работа"></iframe>';
   view.querySelector('button').onclick = () => {
-    if (confirm('Выйти из работы? Введённые ответы пропадут.')) location.hash = location.hash.replace(/-\d+$/, '');
+    if (confirm('Выйти из работы? Введённые ответы пропадут.')) location.hash = location.hash.match(/^#class-\d+-(training|control)/)[0];
   };
   view.querySelector('iframe').srcdoc = html;
   document.body.append(view);
@@ -126,23 +127,39 @@ async function showControl(id){
   else { note('Работа открыта.'); showPage(html); }
 }
 
-async function markLocks(cls){
-  const here = location.hash, keys = await load('keys.json') || {};
-  if (location.hash !== here) return;
-  document.querySelectorAll('#content .btn').forEach((a,i) => a.append(keys[`${cls}-${i+1}`] ? ' · открыта' : ' 🔒'));
-}
 const btn = (hash,text,num) => `<a class="btn" href="#${hash}">${num ? `<span class="num">${num}</span>` : ''}${text}</a>`;
+const esc = t => t.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+// список работ класса; id работы берётся только из букв, цифр и дефиса
+async function showList(cls, type){
+  const here = location.hash;
+  note('Загружаю…');
+  const [works, keys] = await Promise.all([load('works.json'), load('keys.json')]);
+  if (location.hash !== here) return;
+  const list = (works || []).filter(w => w.cls === cls && w.type === type);
+  if (!list.length) return note('Здесь пока нет работ.');
+  $('content').innerHTML = list.map((w,i) => btn(`class-${cls}-${type}-${w.id}`,
+    esc(w.title) + (type === 'control' ? (keys?.[w.id] ? ' · открыта' : ' 🔒') : ''), i+1)).join('');
+}
+async function showWork(cls, type, id){
+  const here = location.hash;
+  note('Загружаю…');
+  const work = ((await load('works.json')) || []).find(w => w.id === id && w.cls === cls && w.type === type);
+  if (location.hash !== here) return;
+  if (!work) return note('Такой работы нет.');
+  $('title').textContent = work.title;
+  type === 'control' ? showControl(id) : showTraining(id);
+}
 
 function render(){
   $('view')?.remove();
   document.body.style.overflow = '';
-  const m = location.hash.slice(1).match(/^class-(\d+)(?:-(training|control)(?:-(\d+))?)?$/);
-  let cls = m && +m[1], type = m && m[2], n = m && m[3] && +m[3];
-  if (!CLASSES.includes(cls)) cls = type = n = null;
-  if (n && !WORKS[n-1]) n = null;
+  const m = location.hash.slice(1).match(/^class-(\d+)(?:-(training|control)(?:-([a-z0-9-]+))?)?$/);
+  let cls = m && +m[1], type = m && m[2], id = m && m[3];
+  if (!CLASSES.includes(cls)) cls = type = id = null;
 
   const crumbs = [];
-  let title, intro, content;
+  let title, intro, content = '';
   if (!cls){
     title = 'PolyCodeHub';
     intro = 'Информатика: тренировочные и контрольные задания. Выбери свой класс.';
@@ -155,15 +172,13 @@ function render(){
       content = Object.entries(TYPES).map(([k,v]) => btn(`class-${cls}-${k}`, v)).join('');
     } else {
       crumbs.push(`<a href="#class-${cls}">${cls} класс</a>`);
-      if (!n){
+      if (!id){
         title = TYPES[type];
         intro = cls+' класс. Выбери работу.';
-        content = WORKS.map((w,i) => btn(`class-${cls}-${type}-${i+1}`, w, i+1)).join('');
       } else {
         crumbs.push(`<a href="#class-${cls}-${type}">${TYPES[type]}</a>`);
-        title = WORKS[n-1];
+        title = 'Работа';
         intro = `${cls} класс · ${TYPES[type].toLowerCase()}`;
-        content = '';
       }
     }
   }
@@ -172,8 +187,7 @@ function render(){
   $('intro').textContent = intro;
   $('content').innerHTML = content;
   document.body.classList.toggle('home', !cls);
-  if (type === 'control') n ? showControl(`${cls}-${n}`) : markLocks(cls);
-  if (type === 'training' && n) showTraining(`${cls}-${n}`);
+  if (type) id ? showWork(cls, type, id) : showList(cls, type);
   scrollTo(0,0);
 }
 addEventListener('hashchange', render);

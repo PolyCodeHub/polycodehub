@@ -18,18 +18,21 @@ button:disabled{opacity:.5}
 </style>
 </head>
 <body>
-<h1>Контрольные работы</h1>
+<h1>PolyCodeHub: работы</h1>
 <form id="login">
   <label for="repo">Репозиторий (логин/название)</label><input id="repo" required placeholder="polina/informatika">
   <label for="token">Ключ доступа GitHub (token)</label><input id="token" type="password" required autocomplete="off">
   <button>Войти</button>
 </form>
 <div id="panel" hidden>
+  <label for="cls">Класс</label><select id="cls"><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option></select>
   <label for="type">Тип работы</label><select id="type"><option value="control">Контрольная</option><option value="training">Тренировочная</option></select>
   <label for="work">Работа</label><select id="work"></select>
+  <label for="title">Название (так будет подписана кнопка)</label><input id="title" type="text" maxlength="80">
   <label for="file">Файл с заданиями (.html)</label><input id="file" type="file" accept=".html,text/html">
-  <button type="button" id="save">Загрузить файл</button>
-  <div><button type="button" id="open">Открыть</button><button type="button" id="close">Закрыть</button></div>
+  <button type="button" id="save">Сохранить</button>
+  <div><button type="button" id="open">Открыть</button><button type="button" id="close">Закрыть</button><button type="button" id="remove">Удалить работу</button></div>
+  <hr><button type="button" id="closeall">Закрыть все работы</button>
 </div>
 <div id="status" role="status"></div>
 <script>
@@ -38,7 +41,7 @@ const enc = new TextEncoder();
 const b64 = bytes => btoa(Array.from(new Uint8Array(bytes), b => String.fromCharCode(b)).join(''));
 const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 const say = t => $('status').textContent = t;
-let repo, token, keys = {};
+let repo, token, keys = {}, works = [];
 
 // закрытые задания лежат в приватном репозитории <название>-private
 const secret = () => `${repo}-private`;
@@ -75,32 +78,63 @@ async function setKey(id, value){
   await write(repo, 'keys.json', next, file?.sha);
   keys = next;
 }
-function list(){
-  const current = $('work').value;
-  $('work').replaceChildren(...[7,8,9,10,11].flatMap(c => [1,2,3].map(n =>
-    new Option(`${c} класс · Работа ${n}${keys[`${c}-${n}`] ? ' — ОТКРЫТА' : ''}`, `${c}-${n}`))));
-  if (current) $('work').value = current;
-}
 async function run(job){
-  const controls = document.querySelectorAll('button, select, input[type=file]');
+  const controls = document.querySelectorAll('button, select, input');
   controls.forEach(b => b.disabled = true);
   say('Подождите…');
   try { say(await job()); } catch (e) { say(e.message); }
   controls.forEach(b => b.disabled = false);
 }
 const training = () => $('type').value === 'training';
-const path = () => training() ? `training/${$('work').value}.html` : `control/${$('work').value}.json`;
-const where = () => training() ? repo : secret();
-// есть ли файл и каков его sha (само содержимое не разбираем)
+const current = () => works.find(w => w.id === $('work').value && w.type === $('type').value);
+const pathOf = w => w.type === 'training' ? `training/${w.id}.html` : `control/${w.id}.json`;
+const repoOf = w => w.type === 'training' ? repo : secret();
+// есть ли файл и каков его sha
 async function info(name, file){
   const r = await api(name, `/contents/${file}`);
   if (r.status === 404) return null;
   if (!r.ok) throw new Error(`GitHub ответил ${r.status}. Проверьте доступ к ${name}.`);
   return r.json();
 }
-async function showState(){
-  $('open').hidden = $('close').hidden = training();
-  return await info(where(), path()) ? 'Файл для этой работы загружен.' : 'В этой работе пока нет файла.';
+async function remove(name, file){
+  const old = await info(name, file);
+  if (!old) return;
+  const r = await api(name, `/contents/${file}`, {method:'DELETE', body:JSON.stringify({message:`удаление ${file}`, sha:old.sha})});
+  if (!r.ok) throw new Error(`Не удалось удалить ${file}: GitHub ответил ${r.status}.`);
+}
+// список работ меняется поверх свежей версии с GitHub
+async function saveWorks(change){
+  const file = await read(repo, 'works.json');
+  const next = change(file?.json || []);
+  await write(repo, 'works.json', next, file?.sha);
+  works = next;
+}
+// работы, загруженные прежней админкой, получают кнопки «Работа N»
+async function migrate(){
+  const found = [];
+  for (const [name, type] of [[secret(),'control'], [repo,'training']]){
+    const files = await info(name, type);
+    for (const f of files || []){
+      const m = f.name.match(/^(\d+)-(\d+)\.(json|html)$/);
+      if (m) found.push({id:`${m[1]}-${m[2]}`, cls:+m[1], type, title:`Работа ${m[2]}`});
+    }
+  }
+  // одинаковые номера у тренировочной и контрольной допустимы: различаются типом
+  return found;
+}
+function list(selected = ''){
+  const mine = works.filter(w => w.cls === +$('cls').value && w.type === $('type').value);
+  $('work').replaceChildren(new Option('➕ Новая работа', ''),
+    ...mine.map(w => new Option(w.title + (w.type === 'control' && keys[w.id] ? ' — ОТКРЫТА' : ''), w.id)));
+  $('work').value = selected;
+  pick();
+}
+function pick(){
+  const w = current();
+  $('title').value = w?.title || '';
+  $('file').value = '';
+  $('open').hidden = $('close').hidden = !w || training();
+  $('remove').hidden = !w;
 }
 
 const host = location.hostname.match(/^(.+)\.github\.io$/);
@@ -116,39 +150,65 @@ $('login').onsubmit = e => {
     if (!hidden.ok) throw new Error(`Нет доступа к ${secret()}. Создайте этот приватный репозиторий и добавьте его в ключ.`);
     if (!(await hidden.json()).private) throw new Error(`Репозиторий ${secret()} открытый. Сделайте его Private.`);
     keys = (await read(repo, 'keys.json'))?.json || {};
+    const saved = await read(repo, 'works.json');
+    if (saved) works = saved.json;
+    else { const old = await migrate(); await saveWorks(() => old); }
     list(); $('login').hidden = true; $('panel').hidden = false;
-    await showState();
     return 'Вы вошли.';
   });
 };
-$('work').onchange = $('type').onchange = () => { $('file').value = ''; run(showState); };
+$('cls').onchange = $('type').onchange = () => { list(); say(''); };
+$('work').onchange = () => { pick(); say(''); };
 $('save').onclick = () => run(async () => {
-  const id = $('work').value, file = $('file').files[0];
-  if (!file) throw new Error('Выберите файл .html.');
-  if (file.size > 500000) throw new Error('Файл больше 500 КБ: уменьшите картинки внутри него.');
-  const html = await file.text(), old = await info(where(), path());
-  if (training()) await put(repo, path(), html, old?.sha);
-  else {
-    if (keys[id]) await setKey(id, null);   // новый файл всегда закрыт
-    await write(secret(), path(), {text:html}, old?.sha);
-    list();
+  const old = current(), title = $('title').value.trim(), file = $('file').files[0];
+  if (!title) throw new Error('Впишите название работы.');
+  if (!old && !file) throw new Error('Выберите файл .html.');
+  if (file && file.size > 500000) throw new Error('Файл больше 500 КБ: уменьшите картинки внутри него.');
+  const w = old ? {...old, title}
+    : {id:'w' + Date.now().toString(36), cls:+$('cls').value, type:$('type').value, title};
+  if (file){
+    const html = await file.text(), prev = await info(repoOf(w), pathOf(w));
+    if (w.type === 'training') await put(repo, pathOf(w), html, prev?.sha);
+    else {
+      if (keys[w.id]) await setKey(w.id, null);   // новый файл всегда закрыт
+      await write(secret(), pathOf(w), {text:html}, prev?.sha);
+    }
   }
-  $('file').value = '';
-  return training() ? 'Загружено. На сайте появится через несколько минут.' : 'Загружено. Работа закрыта.';
+  await saveWorks(all => old ? all.map(x => x.id === w.id && x.type === w.type ? w : x) : [...all, w]);
+  list(w.id);
+  return 'Сохранено. На сайте появится через несколько минут.';
 });
 $('open').onclick = () => run(async () => {
-  const id = $('work').value, source = await read(secret(), `control/${id}.json`);
-  if (!source) throw new Error('В этой работе ещё нет файла. Сначала загрузите его.');
+  const w = current(), source = await read(secret(), pathOf(w));
+  if (!source) throw new Error('У этой работы нет файла. Загрузите его.');
   const {raw, work} = await encrypt(source.json.text);
-  const old = await read(repo, `control/${id}.json`);
-  await write(repo, `control/${id}.json`, work, old?.sha);
-  await setKey(id, raw); list();
+  const old = await read(repo, pathOf(w));
+  await write(repo, pathOf(w), work, old?.sha);
+  await setKey(w.id, raw); list(w.id);
   return 'Открыто. У учеников появится через несколько минут.';
 });
 $('close').onclick = () => run(async () => {
-  await setKey($('work').value, null); list();
+  const w = current();
+  await setKey(w.id, null); list(w.id);
   return 'Закрыто. У учеников обновится через несколько минут.';
 });
+$('closeall').onclick = () => run(async () => {
+  const file = await read(repo, 'keys.json');
+  await write(repo, 'keys.json', {}, file?.sha);
+  keys = {}; list($('work').value);
+  return 'Все контрольные закрыты. У учеников обновится через несколько минут.';
+});
+$('remove').onclick = () => {
+  const w = current();
+  if (!confirm(`Удалить «${w.title}»? Кнопка и файл пропадут.`)) return;
+  run(async () => {
+    if (w.type === 'control'){ if (keys[w.id]) await setKey(w.id, null); await remove(repo, pathOf(w)); }
+    await saveWorks(all => all.filter(x => !(x.id === w.id && x.type === w.type)));
+    await remove(repoOf(w), pathOf(w));
+    list();
+    return 'Работа удалена.';
+  });
+};
 </script>
 </body>
 </html>
