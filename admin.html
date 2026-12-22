@@ -15,6 +15,8 @@ button{font:inherit;margin:12px 8px 0 0;padding:10px 18px;border-radius:10px;bor
 button:disabled{opacity:.5}
 #status{margin:16px 0;font-weight:600;min-height:1.5em}
 [hidden]{display:none}
+.sheet{display:inline-block;margin:0 0 16px;padding:10px 18px;border-radius:10px;border:2px solid #1c4369;color:#1c4369;text-decoration:none}
+.sheet:hover{background:#1c4369;color:#fff}
 </style>
 </head>
 <body>
@@ -25,6 +27,7 @@ button:disabled{opacity:.5}
   <button>Войти</button>
 </form>
 <div id="panel" hidden>
+  <a class="sheet" href="https://docs.google.com/spreadsheets/d/1J3MximsunFkacap1d8p-xvsNz9P-k9cfwEFTnVbFoFU/edit?gid=1288207545#gid=1288207545" target="_blank" rel="noopener">📊 Таблица с результатами</a>
   <label for="cls">Класс</label><select id="cls"><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option></select>
   <label for="type">Тип работы</label><select id="type"><option value="control">Контрольная</option><option value="training">Тренировочная</option></select>
   <label for="work">Работа</label><select id="work"></select>
