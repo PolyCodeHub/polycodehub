@@ -81,15 +81,46 @@ const load = async path => {
   catch { return null; }
 };
 
+// когда ученик завершил контрольную, результат уходит в таблицу учителя
+let currentWork = null;
+async function sendResult(doc, work, bar){
+  const url = (await load('config.json'))?.results;
+  if (!url) return;
+  const text = sel => doc.querySelector(sel)?.textContent.trim() || '';
+  const value = sel => doc.querySelector(sel)?.value.trim() || '';
+  const answers = Array.from(doc.querySelectorAll('#sum tr')).slice(1)
+    .map(tr => Array.from(tr.cells, td => td.innerText.replace(/\n+/g, '; ')).join(' — ')).join('\n');
+  bar.textContent = 'Отправляю результат…';
+  try {
+    const r = await fetch(url, {method:'POST', keepalive:true, headers:{'Content-Type':'text/plain'},
+      body:JSON.stringify({work:work.title, cls:work.cls, name:value('#f-name'), group:value('#f-class'),
+        who:text('#who'), score:text('#score'), answers})});
+    if ((await r.text()) !== 'ok') throw new Error();
+    bar.textContent = 'Результат отправлен учителю ✓';
+  } catch { bar.textContent = 'Не удалось отправить: сделай скриншот результата'; }
+}
+function watchResult(frame, work, bar){
+  const doc = frame.contentDocument, box = doc?.querySelector('#score');
+  if (!box) return;
+  const watch = new MutationObserver(() => {
+    if (!box.textContent.trim()) return;
+    watch.disconnect();
+    setTimeout(() => sendResult(doc, work, bar), 100);   // ждём, пока заполнится таблица ответов
+  });
+  watch.observe(box, {childList:true, subtree:true});
+}
+
 // готовая страница с заданиями открывается на весь экран поверх сайта
 function showPage(html){
   const view = document.createElement('div');
   view.id = 'view';
-  view.innerHTML = '<header><button type="button">← Выйти из работы</button><span>PolyCodeHub</span></header><iframe title="Работа"></iframe>';
+  view.innerHTML = '<header><button type="button">← Выйти из работы</button><span role="status">PolyCodeHub</span></header><iframe title="Работа"></iframe>';
   view.querySelector('button').onclick = () => {
     if (confirm('Выйти из работы? Введённые ответы пропадут.')) location.hash = location.hash.match(/^#class-\d+-(training|control)/)[0];
   };
-  view.querySelector('iframe').srcdoc = html;
+  const frame = view.querySelector('iframe'), work = currentWork;
+  if (work?.type === 'control') frame.onload = () => watchResult(frame, work, view.querySelector('span'));
+  frame.srcdoc = html;
   document.body.append(view);
   document.body.style.overflow = 'hidden';
 }
@@ -148,6 +179,7 @@ async function showWork(cls, type, id){
   if (location.hash !== here) return;
   if (!work) return note('Такой работы нет.');
   $('title').textContent = work.title;
+  currentWork = work;
   type === 'control' ? showControl(id) : showTraining(id);
 }
 

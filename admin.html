@@ -33,6 +33,8 @@ button:disabled{opacity:.5}
   <button type="button" id="save">Сохранить</button>
   <div><button type="button" id="open">Открыть</button><button type="button" id="close">Закрыть</button><button type="button" id="remove">Удалить работу</button></div>
   <hr><button type="button" id="closeall">Закрыть все работы</button>
+  <hr><label for="results">Ссылка скрипта Google Таблицы (куда приходят результаты)</label><input id="results" type="url" placeholder="https://script.google.com/macros/s/.../exec">
+  <button type="button" id="saveresults">Сохранить ссылку</button>
 </div>
 <div id="status" role="status"></div>
 <script>
@@ -153,6 +155,7 @@ $('login').onsubmit = e => {
     const saved = await read(repo, 'works.json');
     if (saved) works = saved.json;
     else { const old = await migrate(); await saveWorks(() => old); }
+    $('results').value = (await read(repo, 'config.json'))?.json.results || '';
     list(); $('login').hidden = true; $('panel').hidden = false;
     return 'Вы вошли.';
   });
@@ -197,6 +200,13 @@ $('closeall').onclick = () => run(async () => {
   await write(repo, 'keys.json', {}, file?.sha);
   keys = {}; list($('work').value);
   return 'Все контрольные закрыты. У учеников обновится через несколько минут.';
+});
+$('saveresults').onclick = () => run(async () => {
+  const url = $('results').value.trim();
+  if (url && !/^https:\/\/script\.google\.com\/.+\/exec$/.test(url)) throw new Error('Нужна ссылка веб-приложения: она начинается с https://script.google.com и заканчивается на /exec.');
+  const file = await read(repo, 'config.json');
+  await write(repo, 'config.json', {results:url}, file?.sha);
+  return url ? 'Ссылка сохранена. На сайте заработает через несколько минут.' : 'Отправка результатов отключена.';
 });
 $('remove').onclick = () => {
   const w = current();
