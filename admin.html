@@ -22,14 +22,14 @@ button:disabled{opacity:.5}
 <form id="login">
   <label for="repo">Репозиторий (логин/название)</label><input id="repo" required placeholder="polina/informatika">
   <label for="token">Ключ доступа GitHub (token)</label><input id="token" type="password" required autocomplete="off">
-  <label for="password">Ваш пароль для контрольных (не короче 12 символов)</label><input id="password" type="password" required minlength="12" autocomplete="current-password">
   <button>Войти</button>
 </form>
 <div id="panel" hidden>
+  <label for="type">Тип работы</label><select id="type"><option value="control">Контрольная</option><option value="training">Тренировочная</option></select>
   <label for="work">Работа</label><select id="work"></select>
-  <button type="button" id="open">Открыть</button><button type="button" id="close">Закрыть</button>
-  <label for="text">Задания (заменят прежний текст этой работы)</label><textarea id="text"></textarea>
-  <button type="button" id="save">Сохранить задания</button>
+  <label for="file">Файл с заданиями (.html)</label><input id="file" type="file" accept=".html,text/html">
+  <button type="button" id="save">Загрузить файл</button>
+  <div><button type="button" id="open">Открыть</button><button type="button" id="close">Закрыть</button></div>
 </div>
 <div id="status" role="status"></div>
 <script>
@@ -38,47 +38,41 @@ const enc = new TextEncoder();
 const b64 = bytes => btoa(Array.from(new Uint8Array(bytes), b => String.fromCharCode(b)).join(''));
 const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 const say = t => $('status').textContent = t;
-let repo, token, password, keys = {};
+let repo, token, keys = {};
 
-async function api(path, options = {}){
-  return fetch(`https://api.github.com/repos/${repo}${path}`, {...options, cache:'no-store',
+// закрытые задания лежат в приватном репозитории <название>-private
+const secret = () => `${repo}-private`;
+async function api(name, path, options = {}){
+  return fetch(`https://api.github.com/repos/${name}${path}`, {...options, cache:'no-store',
     headers:{Authorization:`Bearer ${token}`, Accept:'application/vnd.github+json'}});
 }
-async function read(path){
-  const r = await api(`/contents/${path}`);
+async function read(name, path){
+  const r = await api(name, `/contents/${path}`);
   if (r.status === 404) return null;
-  if (!r.ok) throw new Error(`GitHub ответил ${r.status}. Проверьте репозиторий и ключ доступа.`);
+  if (!r.ok) throw new Error(`GitHub ответил ${r.status}. Проверьте ключ и доступ к ${name}.`);
   const f = await r.json();
   return {sha:f.sha, json:JSON.parse(new TextDecoder().decode(unb64(f.content.replace(/\s/g,''))))};
 }
-async function write(path, json, sha){
-  const r = await api(`/contents/${path}`, {method:'PUT', body:JSON.stringify(
-    {message:`обновление ${path}`, content:b64(enc.encode(JSON.stringify(json))), sha})});
-  if (!r.ok) throw new Error(`Не удалось записать ${path}: GitHub ответил ${r.status}.`);
+async function write(name, path, json, sha){
+  return put(name, path, JSON.stringify(json), sha);
 }
-async function derive(salt){
-  const base = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveKey']);
-  return crypto.subtle.deriveKey({name:'PBKDF2', salt, iterations:600000, hash:'SHA-256'}, base,
-    {name:'AES-GCM', length:256}, true, ['encrypt','decrypt']);
+async function put(name, path, text, sha){
+  const r = await api(name, `/contents/${path}`, {method:'PUT', body:JSON.stringify(
+    {message:`обновление ${path}`, content:b64(enc.encode(text)), sha})});
+  if (!r.ok) throw new Error(`Не удалось записать ${path}: GitHub ответил ${r.status}. Проверьте право Contents: Read and write.`);
 }
+// каждое открытие шифрует задания новым случайным ключом
 async function encrypt(text){
-  const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
-  const data = await crypto.subtle.encrypt({name:'AES-GCM', iv}, await derive(salt), enc.encode(text));
-  return {salt:b64(salt), iv:b64(iv), data:b64(data)};
-}
-// расшифровать работу паролем; ошибка, если пароль другой
-async function unlock(work){
-  const key = await derive(unb64(work.salt));
-  try {
-    const text = new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM', iv:unb64(work.iv)}, key, unb64(work.data)));
-    return {text, raw:b64(await crypto.subtle.exportKey('raw', key))};
-  } catch { throw new Error('Пароль не подходит к этой работе.'); }
+  const key = await crypto.subtle.generateKey({name:'AES-GCM', length:256}, true, ['encrypt']);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const data = await crypto.subtle.encrypt({name:'AES-GCM', iv}, key, enc.encode(text));
+  return {raw:b64(await crypto.subtle.exportKey('raw', key)), work:{iv:b64(iv), data:b64(data)}};
 }
 async function setKey(id, value){
-  const file = await read('keys.json');
+  const file = await read(repo, 'keys.json');
   const next = {...file?.json};
   if (value) next[id] = value; else delete next[id];
-  await write('keys.json', next, file?.sha);
+  await write(repo, 'keys.json', next, file?.sha);
   keys = next;
 }
 function list(){
@@ -88,15 +82,25 @@ function list(){
   if (current) $('work').value = current;
 }
 async function run(job){
-  document.querySelectorAll('button').forEach(b => b.disabled = true);
+  const controls = document.querySelectorAll('button, select, input[type=file]');
+  controls.forEach(b => b.disabled = true);
   say('Подождите…');
   try { say(await job()); } catch (e) { say(e.message); }
-  document.querySelectorAll('button').forEach(b => b.disabled = false);
+  controls.forEach(b => b.disabled = false);
 }
-async function workFile(){
-  const f = await read(`control/${$('work').value}.json`);
-  if (!f) throw new Error('В этой работе ещё нет заданий. Сначала сохраните их.');
-  return f;
+const training = () => $('type').value === 'training';
+const path = () => training() ? `training/${$('work').value}.html` : `control/${$('work').value}.json`;
+const where = () => training() ? repo : secret();
+// есть ли файл и каков его sha (само содержимое не разбираем)
+async function info(name, file){
+  const r = await api(name, `/contents/${file}`);
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error(`GitHub ответил ${r.status}. Проверьте доступ к ${name}.`);
+  return r.json();
+}
+async function showState(){
+  $('open').hidden = $('close').hidden = training();
+  return await info(where(), path()) ? 'Файл для этой работы загружен.' : 'В этой работе пока нет файла.';
 }
 
 const host = location.hostname.match(/^(.+)\.github\.io$/);
@@ -105,35 +109,44 @@ if (host) $('repo').value = `${host[1]}/${location.pathname.split('/')[1]}`;
 $('login').onsubmit = e => {
   e.preventDefault();
   run(async () => {
-    repo = $('repo').value.trim(); token = $('token').value.trim(); password = $('password').value;
-    const r = await api('');
-    if (!r.ok) throw new Error(`Вход не удался: GitHub ответил ${r.status}.`);
-    keys = (await read('keys.json'))?.json || {};
+    repo = $('repo').value.trim(); token = $('token').value.trim();
+    const open = await api(repo, '');
+    if (!open.ok) throw new Error(`Вход не удался: GitHub ответил ${open.status}.`);
+    const hidden = await api(secret(), '');
+    if (!hidden.ok) throw new Error(`Нет доступа к ${secret()}. Создайте этот приватный репозиторий и добавьте его в ключ.`);
+    if (!(await hidden.json()).private) throw new Error(`Репозиторий ${secret()} открытый. Сделайте его Private.`);
+    keys = (await read(repo, 'keys.json'))?.json || {};
     list(); $('login').hidden = true; $('panel').hidden = false;
+    await showState();
     return 'Вы вошли.';
   });
 };
+$('work').onchange = $('type').onchange = () => { $('file').value = ''; run(showState); };
 $('save').onclick = () => run(async () => {
-  const id = $('work').value, text = $('text').value.trim();
-  if (!text) throw new Error('Вставьте задания.');
-  const old = await read(`control/${id}.json`);
-  if (old) await unlock(old.json);        // защита от опечатки в пароле
-  if (keys[id]) await setKey(id, null);   // новые задания всегда закрыты
-  await write(`control/${id}.json`, await encrypt(text), old?.sha);
-  list(); $('text').value = '';
-  return 'Задания сохранены. Работа закрыта.';
+  const id = $('work').value, file = $('file').files[0];
+  if (!file) throw new Error('Выберите файл .html.');
+  if (file.size > 500000) throw new Error('Файл больше 500 КБ: уменьшите картинки внутри него.');
+  const html = await file.text(), old = await info(where(), path());
+  if (training()) await put(repo, path(), html, old?.sha);
+  else {
+    if (keys[id]) await setKey(id, null);   // новый файл всегда закрыт
+    await write(secret(), path(), {text:html}, old?.sha);
+    list();
+  }
+  $('file').value = '';
+  return training() ? 'Загружено. На сайте появится через несколько минут.' : 'Загружено. Работа закрыта.';
 });
 $('open').onclick = () => run(async () => {
-  const {raw} = await unlock((await workFile()).json);
-  await setKey($('work').value, raw); list();
+  const id = $('work').value, source = await read(secret(), `control/${id}.json`);
+  if (!source) throw new Error('В этой работе ещё нет файла. Сначала загрузите его.');
+  const {raw, work} = await encrypt(source.json.text);
+  const old = await read(repo, `control/${id}.json`);
+  await write(repo, `control/${id}.json`, work, old?.sha);
+  await setKey(id, raw); list();
   return 'Открыто. У учеников появится через несколько минут.';
 });
 $('close').onclick = () => run(async () => {
-  const file = await workFile();
-  const {text} = await unlock(file.json);
-  await setKey($('work').value, null);
-  await write(`control/${$('work').value}.json`, await encrypt(text), file.sha); // старый ключ больше не подходит
-  list();
+  await setKey($('work').value, null); list();
   return 'Закрыто. У учеников обновится через несколько минут.';
 });
 </script>

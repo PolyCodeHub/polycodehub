@@ -40,6 +40,9 @@ footer{margin-top:auto}
 #content{margin-bottom:48px}
 button{font:inherit;margin-top:12px;padding:8px 18px;border-radius:10px;border:2px solid var(--blue);background:#fff;color:var(--blue);cursor:pointer}
 .home h1{text-transform:none;font-size:clamp(44px,10vw,72px)}
+#view{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;background:#fff}
+#view button{align-self:flex-start;margin:6px 10px;padding:4px 12px;font-size:15px}
+#view iframe{flex:1;width:100%;border:0}
 </style>
 </head>
 <body>
@@ -77,26 +80,50 @@ const load = async path => {
   catch { return null; }
 };
 
-async function showControl(id){
-  const here = location.hash;
-  $('content').innerHTML = '<div class="stub">Проверяю, открыта ли работа…</div>';
-  const [keys, work] = await Promise.all([load('keys.json'), load(`control/${id}.json`)]);
-  let text = null;
-  if (keys?.[id] && work) try {
-    const key = await crypto.subtle.importKey('raw', b64(keys[id]), 'AES-GCM', false, ['decrypt']);
-    text = new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM', iv:b64(work.iv)}, key, b64(work.data)));
-  } catch {}
-  if (location.hash !== here) return;
+// готовая страница с заданиями открывается на весь экран поверх сайта
+function showPage(html){
+  const view = document.createElement('div');
+  view.id = 'view';
+  view.innerHTML = '<button type="button">← Выйти из работы</button><iframe title="Работа"></iframe>';
+  view.querySelector('button').onclick = () => {
+    if (confirm('Выйти из работы? Введённые ответы пропадут.')) location.hash = location.hash.replace(/-\d+$/, '');
+  };
+  view.querySelector('iframe').srcdoc = html;
+  document.body.append(view);
+  document.body.style.overflow = 'hidden';
+}
+function note(text, retry){
   const box = document.createElement('div');
   box.className = 'stub';
-  if (text === null){
-    box.innerHTML = '🔒 Работа закрыта. Учитель откроет её на уроке.<br><button type="button">Проверить ещё раз</button>';
-    box.querySelector('button').onclick = () => showControl(id);
-  } else {
-    box.style.whiteSpace = 'pre-wrap';
-    box.textContent = text;
+  box.textContent = text;
+  if (retry){
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = 'Проверить ещё раз'; b.onclick = retry;
+    box.append(document.createElement('br'), b);
   }
   $('content').replaceChildren(box);
+}
+async function showTraining(id){
+  const here = location.hash;
+  note('Загружаю…');
+  let html = null;
+  try { const r = await fetch(`training/${id}.html?t=${Date.now()}`, {cache:'no-store'}); if (r.ok) html = await r.text(); } catch {}
+  if (location.hash !== here) return;
+  if (html === null) note('Эта работа пока не добавлена.');
+  else { note('Работа открыта.'); showPage(html); }
+}
+async function showControl(id){
+  const here = location.hash;
+  note('Проверяю, открыта ли работа…');
+  const [keys, work] = await Promise.all([load('keys.json'), load(`control/${id}.json`)]);
+  let html = null;
+  if (keys?.[id] && work) try {
+    const key = await crypto.subtle.importKey('raw', b64(keys[id]), 'AES-GCM', false, ['decrypt']);
+    html = new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM', iv:b64(work.iv)}, key, b64(work.data)));
+  } catch {}
+  if (location.hash !== here) return;
+  if (html === null) note('🔒 Работа закрыта. Учитель откроет её на уроке.', () => showControl(id));
+  else { note('Работа открыта.'); showPage(html); }
 }
 
 async function markLocks(cls){
@@ -107,6 +134,8 @@ async function markLocks(cls){
 const btn = (hash,text,num) => `<a class="btn" href="#${hash}">${num ? `<span class="num">${num}</span>` : ''}${text}</a>`;
 
 function render(){
+  $('view')?.remove();
+  document.body.style.overflow = '';
   const m = location.hash.slice(1).match(/^class-(\d+)(?:-(training|control)(?:-(\d+))?)?$/);
   let cls = m && +m[1], type = m && m[2], n = m && m[3] && +m[3];
   if (!CLASSES.includes(cls)) cls = type = n = null;
@@ -134,7 +163,7 @@ function render(){
         crumbs.push(`<a href="#class-${cls}-${type}">${TYPES[type]}</a>`);
         title = WORKS[n-1];
         intro = `${cls} класс · ${TYPES[type].toLowerCase()}`;
-        content = [1,2,3].map(i => `<div class="stub">Задание ${i}: здесь будет условие и поле для ответа</div>`).join('');
+        content = '';
       }
     }
   }
@@ -144,9 +173,11 @@ function render(){
   $('content').innerHTML = content;
   document.body.classList.toggle('home', !cls);
   if (type === 'control') n ? showControl(`${cls}-${n}`) : markLocks(cls);
+  if (type === 'training' && n) showTraining(`${cls}-${n}`);
   scrollTo(0,0);
 }
 addEventListener('hashchange', render);
+addEventListener('beforeunload', e => { if ($('view')) e.preventDefault(); });
 render();
 </script>
 </body>
