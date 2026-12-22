@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Тренажёр · Компьютер и его устройства</title>
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:#000;font-family:Arial,Helvetica,sans-serif;font-size:18px}
+.wrap{max-width:980px;margin:0 auto;padding:0 12px 60px}
+.top{background:#F0F0F0;border:1px solid #C9DAEE;border-top:none;padding:12px 22px 16px;margin-bottom:8px}
+.top h1{font-size:22px;margin:0 0 4px;font-weight:bold}.top .sub{font-size:16px;color:#333;margin:0 0 12px}
+.fields{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-end}
+.fields label{display:block;font-size:14px;color:#333;margin-bottom:3px}
+.fields input{font-size:18px;padding:6px 8px;border:1px solid #8a8aa8;background:#fff;font-family:inherit}
+#f-name{width:340px;max-width:100%}#f-class{width:110px}
+.err{color:#8B0000;font-size:15px;margin-top:8px;display:none}
+.task{padding:14px 22px 20px;border-bottom:1px solid #E1E1E1;overflow-x:auto}
+.num{font-size:14px;color:#777;margin-bottom:6px}
+.txt{font-size:20px;line-height:1.35;margin:6px 0}
+.q{color:#8B0000;border-left:4px solid #8B0000;padding:2px 0 2px 14px;font-size:20px;line-height:1.35;margin:14px 0 12px}
+.stmt{text-align:center;font-size:20px;margin:8px 0 18px}
+i,.v{font-family:"Times New Roman",Times,serif;font-style:italic}
+table.tt{border-collapse:collapse;margin:14px auto 12px;background:#fff}
+table.tt th{background:linear-gradient(#C3D0EA,#E6ECF8);border:1px solid #9AA;padding:8px 14px;font-size:22px;min-width:66px;font-weight:bold;text-align:center}
+table.tt th.expr{font-family:Arial,Helvetica,sans-serif;font-size:19px;font-style:normal;min-width:120px}
+table.tt td{background:linear-gradient(#E3EDF8,#F1F7FC);border:1px solid #9AA;padding:0;text-align:center;font-size:22px;height:44px}
+table.tt td.val{padding:0 12px}
+table.tt td input{width:100%;min-width:60px;height:44px;border:0;background:transparent;text-align:center;font-size:22px;font-family:inherit;color:#0B0B5E;outline:none}
+table.tt td input:focus{background:#fff;box-shadow:inset 0 0 0 2px #7A8FD0}
+.opts{display:flex;flex-direction:column;gap:7px;margin-top:6px}
+.opts.row{flex-direction:row;flex-wrap:wrap;gap:14px}
+label.opt{display:flex;align-items:center;gap:12px;background:#E0EFEF;border:1px solid #C3D3D3;padding:9px 16px;color:#0B0B5E;font-size:22px;cursor:pointer}
+label.opt:hover{background:#D3E8E8}
+label.opt input{appearance:none;-webkit-appearance:none;width:26px;height:26px;border:2px solid #8C8C8C;border-radius:50%;background:#fff;flex:none;margin:0;cursor:pointer}
+label.opt input:checked{border-color:#444;background:radial-gradient(circle,#0B0B5E 0 42%,#fff 46%)}
+.finish{padding:22px}
+button.btn{font-size:20px;color:#0A64D8;background:#EEEEFF;border:1px solid #8a8aa8;padding:10px 18px;cursor:pointer;font-family:inherit}
+button.btn:hover{background:#E2E2FA}
+#result{display:none;margin-top:6px;border:1px solid #C9DAEE;background:#F7FAFD;padding:16px 20px}
+#result textarea{width:100%;height:200px;font-size:14px;font-family:Consolas,monospace;margin:8px 0}
+#result .ok{color:#1b5e20;font-weight:bold;font-size:19px}
+input:disabled,input[readonly]{color:#0B0B5E;-webkit-text-fill-color:#0B0B5E;opacity:1}
+label.opt input:disabled{cursor:default}label.opt:has(input:disabled){cursor:default}
+label.opt:has(input:disabled):hover{background:#E0EFEF}
+.task.ok{background:#F2FAF2;border-left:6px solid #2E7D32}
+.task.bad{background:#FDF3F3;border-left:6px solid #B71C1C}
+.badge{font-weight:bold;margin-left:10px}.task.ok .badge{color:#1B5E20}.task.bad .badge{color:#B71C1C}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:10}
+#modal .box{background:#fff;border:1px solid #8a8aa8;padding:26px 30px;max-width:420px;width:90%;text-align:center}
+#modal .box p{font-size:21px;margin:0 0 20px}
+#modal .box button{margin:0 8px}
+#who{font-size:21px;font-weight:bold;margin:0 0 6px}#foot{margin-top:14px;font-size:18px;line-height:1.5}#score{margin:0 0 14px;font-size:22px;line-height:1.5}
+#score b{font-size:26px}
+table.sum{border-collapse:collapse;width:100%;margin-top:6px}
+table.sum th{background:linear-gradient(#C3D0EA,#E6ECF8);border:1px solid #9AA;padding:7px 10px;font-size:17px;text-align:left}
+table.sum td{border:1px solid #9AA;padding:7px 10px;font-size:17px;vertical-align:top}
+table.sum tr.ok td{background:#DDF0DD;color:#1B5E20}
+table.sum tr.bad td{background:#F8D7D7;color:#8B0000}
+table.sum td.st{font-weight:bold;white-space:nowrap}
+@media(max-width:640px){body{font-size:16px}.txt,.q,.stmt{font-size:17px}label.opt{font-size:18px;padding:8px 10px}table.tt th{padding:6px 2px;font-size:16px;min-width:0}table.tt th.expr{min-width:0;font-size:12px}table.tt td.val{padding:0 3px}table.tt td,table.tt td input{height:40px;font-size:18px}table.tt td input{min-width:0}.task{padding:12px 12px 16px}.top{padding:10px 12px}}
+
+.stmt{color:#8B0000;font-size:22px}
+#timerbar{position:sticky;top:0;z-index:8;background:#F0F0F0;border:1px solid #C9DAEE;border-top:none;padding:6px 22px;display:flex;justify-content:space-between;align-items:center;font-size:18px;gap:12px;flex-wrap:wrap}
+#timer{font-size:30px;font-weight:bold;font-variant-numeric:tabular-nums;color:#0B0B5E;margin-left:8px}
+#timerbar.low #timer{color:#B71C1C}#timeup{color:#B71C1C;font-weight:bold}
+#whoami{font-size:18px;margin:2px 0 0;color:#222}
+.reg{padding:24px 22px 40px}.reg p{font-size:19px;margin:0 0 18px;line-height:1.4}
+.reg .fields{margin-bottom:18px}.reg .fields input{font-size:22px}
+button.back{font-size:16px;color:#0A64D8;background:none;border:none;cursor:pointer;padding:6px 0;margin:0 0 14px;font-family:inherit}
+table.sum td.st{white-space:normal;width:34%}table.sum td:nth-child(2){white-space:nowrap}
+.task.part{background:#FFF9E6;border-left:6px solid #E0A800}.task.part .badge{color:#7A5B00}
+table.sum tr.part td{background:#FCEFC2;color:#6B4E00}
+.trow{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.refbtn{font-size:18px;color:#000;background:#EEEEFF;border:1px solid #8a8aa8;padding:8px 14px;cursor:pointer;font-family:inherit;flex:none}
+.refbtn:hover{background:#E2E2FA}
+.start{padding:30px 22px 40px}.start p{font-size:22px;margin:0 0 22px}
+.vgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:560px}
+.vgrid button.btn{font-size:24px;padding:22px 10px}
+#refm{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;align-items:flex-start;justify-content:center;z-index:20;overflow:auto;padding:14px 8px}
+#refm .rb{background:#FAEBC0;border:1px solid #D4A34A;border-radius:10px;max-width:980px;width:100%;padding:12px 12px 16px;color:#2A0F05;box-shadow:0 6px 24px rgba(0,0,0,.35)}
+#refm .rh{background:linear-gradient(#A8A294,#8B8373);border:1px solid #6d6759;border-radius:8px;color:#fff;font-weight:bold;font-size:26px;padding:12px 18px;display:flex;justify-content:space-between;align-items:center;text-shadow:0 1px 1px rgba(0,0,0,.35)}
+#refm .rx{width:36px;height:36px;border-radius:50%;background:radial-gradient(#FBE9A0,#F0C94A);border:2px solid #C79A2A;color:#222;font-size:20px;line-height:30px;text-align:center;cursor:pointer;flex:none;padding:0;font-weight:bold}
+#refm .rt{padding:22px 14px 14px;font-size:21px;line-height:1.35;text-align:justify}
+#refm .rt p{margin:0 0 20px}#refm .rt p.hd{margin-bottom:4px}#refm .rt p.ind{margin:0 0 2px;padding-left:60px}#refm .rt p.last{margin-bottom:20px}#refm i{font-family:inherit}
+#refm .rf{border-top:1px solid #9a8f77;margin-top:18px;padding-top:22px;text-align:right}
+#refm .rok{font-size:24px;font-weight:bold;color:#3a2200;background:linear-gradient(#FBE48E,#F2CB55);border:1px solid #C79A2A;border-radius:8px;padding:10px 36px;cursor:pointer;font-family:inherit}
+@media(max-width:640px){.vgrid{grid-template-columns:1fr}.start p{font-size:18px}.stmt{font-size:19px}.refbtn{font-size:14px;padding:6px 8px}#refm .rt{font-size:16px;padding:14px 4px}#refm .rt .ind{padding-left:16px}#refm .rh{font-size:19px}}
+body{color:#1c4369;font-family:Jost,Futura,system-ui,sans-serif;background:#fdfeff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='44'%3E%3Cpath d='M0 22C150 0 150 44 300 22S450 0 600 22' fill='none' stroke='%23d0eafc'/%3E%3C/svg%3E")}
+.top{background:#1c4369;border:0;border-radius:18px;color:#fff;padding:20px 24px;margin:14px 0}
+.top h1{font-size:28px;font-weight:500;text-transform:uppercase;line-height:1.2}
+.top .sub,#whoami{color:#fff}
+#timerbar{background:#fff;border:2px solid #1c4369;border-top:0;border-radius:0 0 18px 18px}
+#timer{color:#1c4369}
+.task,.start,.reg,.finish{background:#fff;border:2px solid #1c4369;border-radius:18px;margin-bottom:14px}
+.finish{border-color:transparent;background:transparent;padding:8px 0}
+.num{color:#1c4369;font-size:16px;font-weight:500}
+.q{color:#1c4369;border-left-color:#bf1718}
+.stmt{color:#bf1718}
+i,.v{font-family:inherit}
+button.btn,.refbtn,#refm .rok{font-family:inherit;background:#1c4369;border:2px solid #1c4369;border-radius:14px;color:#fff;text-shadow:none}
+button.btn:hover,.refbtn:hover{background:#fff;color:#1c4369}
+button.back{color:#1c4369;text-decoration:underline}
+.fields input{border:2px solid #1c4369;border-radius:10px;color:#1c4369}
+label.opt{background:#fff;border:2px solid #1c4369;border-radius:14px;color:#1c4369}
+label.opt:hover,label.opt:has(input:disabled):hover{background:#d0eafc}
+label.opt input:checked{border-color:#bf1718;background:radial-gradient(circle,#bf1718 0 42%,#fff 46%)}
+table.tt th,table.sum th{background:#1c4369;color:#fff;border-color:#9bb3cc}
+table.tt td{background:#fff;border-color:#9bb3cc}
+table.tt td.val{background:#eef7fe}
+table.tt td input,input:disabled,input[readonly]{color:#1c4369;-webkit-text-fill-color:#1c4369}
+table.tt td input:focus{box-shadow:inset 0 0 0 2px #bf1718}
+#result{background:#fff;border:2px solid #1c4369;border-radius:18px}
+#modal .box{border:2px solid #1c4369;border-radius:18px}
+.task.ok{background:#f2faf2;border-color:#2e7d32}
+.task.bad{background:#fdf3f3;border-color:#b71c1c}
+.task.part{background:#fff9e6;border-color:#e0a800}
+#refm .rb{background:#fff;border:2px solid #1c4369;border-radius:18px;color:#1c4369}
+#refm .rh{background:#1c4369;border:0;border-radius:12px;text-shadow:none;font-weight:500}
+#refm .rx{background:#fff;border:3px solid #bf1718;color:#1c4369}
+#refm .rf{border-color:#d0eafc}
+/* дополнения шаблона: ответ-число или слово, код в задании */
+.ans{font-size:22px;padding:8px 12px;border:2px solid #1c4369;border-radius:10px;color:#1c4369;font-family:inherit;width:320px;max-width:100%}
+pre.code{background:#f4f8fe;border:1px solid #9bb3cc;border-radius:12px;padding:12px 16px;font:17px/1.5 Consolas,Menlo,monospace;overflow-x:auto;color:#1c4369}
+
+table.mt{border-collapse:collapse;width:100%;max-width:640px;margin:14px 0 4px}
+table.mt td{border:1px solid #9bb3cc;padding:7px 12px;font-size:20px;color:#1c4369}
+table.mt select{font:inherit;font-size:18px;width:100%;padding:6px 8px;border:1px solid #1c4369;border-radius:10px;background:#fff;color:#1c4369}
+table.mt tr[data-ok="1"] td{background:#ddf0dd}table.mt tr[data-ok="0"] td{background:#f8d7d7}
+#parts:not(:empty){margin:0 0 10px;font-size:19px;color:#1c4369;line-height:1.7}
+@media(max-width:640px){table.mt td{font-size:16px;padding:5px 7px}table.mt select{font-size:15px}}
+
+.pr{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.pr .btn{font-size:17px;padding:8px 18px}
+.pr .btn.show{background:#fff;color:#1c4369;border:2px solid #1c4369}
+.msg:not(:empty){margin-top:10px;font-size:18px;font-weight:bold;color:#1c4369}
+.task.ok .msg{color:#1b5e20}.task.bad .msg{color:#b71c1c}
+.right{margin-top:10px;padding:10px 14px;border:2px dashed #1c4369;border-radius:12px;background:#f4f8fe;font-size:19px;color:#1c4369}
+.solved{position:sticky;top:0;z-index:3;width:max-content;margin:0 auto 12px;padding:6px 18px;border-radius:999px;background:#1c4369;color:#fff;font-size:17px}
+</style></head>
+<body><div class="wrap">
+<div id="start"><div class="top"><h1>Тренажёр · Компьютер и его устройства</h1><div class="sub" style="margin:0">7 класс · тренировка</div></div>
+<div class="start"><p>Выберите свой вариант:</p><div class="vgrid"><button class="btn" onclick="pick(1)">Вариант 1</button></div></div></div>
+<div id="reg" style="display:none"><div class="top"><h1>Тренажёр · Компьютер и его устройства</h1><div class="sub" id="vtitle2" style="margin:0"></div></div>
+<div class="reg"><button class="back" type="button" onclick="back()">← Выбрать другой вариант</button>
+<p>Впишите фамилию, имя и класс.</p>
+<div class="fields"><div><label for="f-name">Фамилия, имя</label><input id="f-name" type="text" autocomplete="off"></div>
+<div><label for="f-class">Класс</label><input id="f-class" type="text" autocomplete="off"></div></div>
+<div class="err" id="err">Впишите фамилию, имя и класс.</div>
+<button class="btn" type="button" onclick="begin()" style="margin-top:14px">Начать</button></div></div>
+<div id="work" style="display:none">
+<div id="timerbar" style="display:none"><span>Осталось времени:<span id="timer">00:00</span></span><span id="timeup"></span></div>
+<div class="top"><h1>Тренажёр · Компьютер и его устройства</h1><div class="sub" id="vtitle"></div><div id="whoami"></div></div>
+<div id="tasks"></div>
+<div class="finish"><button class="btn" id="finish-btn" onclick="askFinish()">Завершить работу</button>
+<div id="result"><div id="who"></div><div id="parts"></div><div id="score"></div><table class="sum" id="sum"></table></div></div>
+<div id="modal"><div class="box"><p>Вы уверены, что хотите завершить работу?</p>
+<button class="btn" onclick="finish()">Да</button><button class="btn" onclick="closeModal()">Нет</button></div></div>
+</div></div>
+
+<template id="tpl1"><div class="task" data-show="MTI0Ng=="><div class="trow"><div class="num">Задание 1</div></div><div class="q"><b>Выберите из списка все виды персональных компьютеров и запишите в ответе их номера в порядке возрастания.</b><br><br>1. Ноутбук<br>2. Планшет<br>3. Телевизор<br>4. Смартфон<br>5. Принтер<br>6. Стационарный компьютер<br>7. Музыкальная колонка<br>8. Фотоаппарат</div><p><input type="text" autocomplete="off" autocapitalize="off" spellcheck="false" class="ans" placeholder="Ответ"></p></div><div class="task" data-show="MjQ2Nw=="><div class="trow"><div class="num">Задание 2</div></div><div class="q"><b>Выберите из списка все виды переносных персональных компьютеров и запишите в ответе их номера в порядке возрастания.</b><br><br>1. Телевизор<br>2. Планшет<br>3. Стационарный компьютер<br>4. Смартфон<br>5. Суперкомпьютер<br>6. Ноутбук<br>7. Смарт-часы<br>8. Монитор</div><p><input type="text" autocomplete="off" autocapitalize="off" spellcheck="false" class="ans" placeholder="Ответ"></p></div><div class="task" data-show="MjM3"><div class="trow"><div class="num">Задание 3</div></div><div class="q"><b>Выберите в списке все виды устройств для ввода графической информации и запишите в ответе их номера в порядке возрастания.</b><br><br>1. Клавиатура<br>2. Веб-камера<br>3. Графический планшет<br>4. Принтер<br>5. Модем<br>6. Жёсткий диск<br>7. Сканер<br>8. Монитор</div><p><input type="text" autocomplete="off" autocapitalize="off" spellcheck="false" class="ans" placeholder="Ответ"></p></div><div class="task" data-show="MTU2OA=="><div class="trow"><div class="num">Задание 4</div></div><div class="q"><b>Выберите из списка все виды устройств памяти и запишите в ответе их номера в порядке возрастания.</b><br><br>1. SSD<br>2. Процессор<br>3. Ядро<br>4. Аудиокарта<br>5. Оперативная память<br>6. HDD<br>7. Монитор<br>8. DDR3</div><p><input type="text" autocomplete="off" autocapitalize="off" spellcheck="false" class="ans" placeholder="Ответ"></p></div><div class="task" data-show="MzU3"><div class="trow"><div class="num">Задание 5</div></div><div class="q"><b>Выберите из списка все виды устройств долговременного хранения информации и запишите в ответе их номера в порядке возрастания.</b><br><br>1. Сканер<br>2. ОЗУ<br>3. Жёсткий диск<br>4. Ядро<br>5. SSD<br>6. Системный блок<br>7. HDD<br>8. Модуль оперативной памяти</div><p><input type="text" autocomplete="off" autocapitalize="off" spellcheck="false" class="ans" placeholder="Ответ"></p></div><div class="task" data-show="MjU3"><div class="trow"><div class="num">Задание 6</div></div><div class="q"><b>Выберите в списке все виды устройств долговременного хранения информации и запишите в ответе их номера в порядке возрастания.</b><br><br>1. Видеокарта<br>2. SSD<br>3. Видеопамять<br>4. Процессор<br>5. Внешний HDD<br>6. Оперативная память<br>7. USB-флеш-накопитель<br>8. Звуковая карта</div><p><input type="text" autocomplete="off" autocapitalize="off" spellcheck="false" class="ans" placeholder="Ответ"></p></div><div class="task" data-show="NDY4"><div class="trow"><div class="num">Задание 7</div></div><div class="q"><b>Выберите в списке все виды комплектующих системного блока и запишите в ответе их номера в порядке возрастания.</b><br><br>1. VR-шлем<br>2. Графический планшет<br>3. USB-флеш-накопитель<br>4. SSD<br>5. Внешний SSD<br>6. Видеокарта<br>7. Клавиатура<br>8. Процессор</div><p><input type="text" autocomplete="off" autocapitalize="off" spellcheck="false" class="ans" placeholder="Ответ"></p></div><div class="task" data-show="MTI0Ng=="><div class="trow"><div class="num">Задание 8</div></div><div class="q"><b>Выберите в списке все виды комплектующих системного блока и запишите в ответе их номера в порядке возрастания.</b><br><br>1. Оперативная память<br>2. Блок питания<br>3. Монитор<br>4. Материнская плата<br>5. Видеокамера<br>6. Кулер охлаждения процессора<br>7. Акустические колонки<br>8. Проектор</div><p><input type="text" autocomplete="off" autocapitalize="off" spellcheck="false" class="ans" placeholder="Ответ"></p></div><div class="task" data-show="MTI4"><div class="trow"><div class="num">Задание 9</div></div><div class="q"><b>Выберите в списке все виды комплектующих материнской платы и запишите в ответе их номера в порядке возрастания.</b><br><br>1. Процессор<br>2. ОЗУ<br>3. Сканер<br>4. Гарнитура<br>5. Внешний тачпад<br>6. Карта памяти SD<br>7. 3D-принтер<br>8. Звуковой чип</div><p><input type="text" autocomplete="off" autocapitalize="off" spellcheck="false" class="ans" placeholder="Ответ"></p></div><div class="task" data-show="MzY4"><div class="trow"><div class="num">Задание 10</div></div><div class="q"><b>Выберите из списка все элементы и характеристики процессора и запишите в ответе их номера в порядке возрастания.</b><br><br>1. Объём<br>2. Модуль<br>3. Ядро<br>4. Скорость вращения<br>5. Гибкость<br>6. Тактовая частота<br>7. Блок питания<br>8. Разрядность</div><p><input type="text" autocomplete="off" autocapitalize="off" spellcheck="false" class="ans" placeholder="Ответ"></p></div><div class="task" data-show="MzU2"><div class="trow"><div class="num">Задание 11</div></div><div class="q"><b>Выберите в списке все понятия, которыми описываются характеристики видеокарты, и запишите в ответе их номера в порядке возрастания.</b><br><br>1. Размер пикселя<br>2. Разрешение экрана<br>3. Объём видеопамяти<br>4. Тип матрицы<br>5. Частота памяти<br>6. Тип памяти<br>7. Частота обновления экрана<br>8. Яркость</div><p><input type="text" autocomplete="off" autocapitalize="off" spellcheck="false" class="ans" placeholder="Ответ"></p></div><div class="task" data-show="MTI0"><div class="trow"><div class="num">Задание 12</div></div><div class="q"><b>Выберите в списке все виды устройств для вывода звуковой информации и запишите в ответе их номера в порядке возрастания.</b><br><br>1. Наушники<br>2. Колонки<br>3. Принтер<br>4. Гарнитура<br>5. Микрофон<br>6. Монитор<br>7. Клавиатура<br>8. Мышь</div><p><input type="text" autocomplete="off" autocapitalize="off" spellcheck="false" class="ans" placeholder="Ответ"></p></div><div class="task" data-show="MTM0Njg="><div class="trow"><div class="num">Задание 13</div></div><div class="q"><b>Выберите в списке все виды устройств ввода информации и запишите в ответе их номера в порядке возрастания.</b><br><br>1. Тачпад<br>2. Колонки<br>3. Клавиатура<br>4. Мышь<br>5. Проектор<br>6. Графический планшет<br>7. Монитор<br>8. Микрофон</div><p><input type="text" autocomplete="off" autocapitalize="off" spellcheck="false" class="ans" placeholder="Ответ"></p></div><div class="task" data-show="MTI2Nw=="><div class="trow"><div class="num">Задание 14</div></div><div class="q"><b>Выберите в списке все виды устройств вывода информации и запишите в ответе их номера в порядке возрастания.</b><br><br>1. Проектор<br>2. Принтер<br>3. Веб-камера<br>4. Клавиатура<br>5. Джойстик<br>6. Монитор<br>7. Наушники<br>8. Процессор</div><p><input type="text" autocomplete="off" autocapitalize="off" spellcheck="false" class="ans" placeholder="Ответ"></p></div><div class="task" data-show="MzQ2"><div class="trow"><div class="num">Задание 15</div></div><div class="q"><b>Выберите в списке все виды устройств одновременно ввода и вывода информации и запишите в ответе их номера в порядке возрастания.</b><br><br>1. Мышь<br>2. Тачпад<br>3. Интерактивная доска<br>4. Гарнитура<br>5. Монитор<br>6. Сенсорный экран<br>7. Сканер<br>8. Принтер</div><p><input type="text" autocomplete="off" autocapitalize="off" spellcheck="false" class="ans" placeholder="Ответ"></p></div></template>
+<script>var W={"grade": 7, "minutes": 0, "variants": 1, "subtitle": "7 класс · тренировка", "parts": [], "practice": true, "keys": {"1": [{"type": "input", "max": 1, "h": ["8e7c0815a67f2905", "68dc18fde140020a"]}, {"type": "input", "max": 1, "h": ["5205436bdd3705dd", "96043f4a1c0db136"]}, {"type": "input", "max": 1, "h": ["b3e41d46b839bb16", "1ea3ea99d8133f49"]}, {"type": "input", "max": 1, "h": ["999244e078e14260", "d03719acaf716d18"]}, {"type": "input", "max": 1, "h": ["e2b5ab21f22f03f9", "5f62225acc0349e7"]}, {"type": "input", "max": 1, "h": ["c1c2bf15fd62cbd0", "1da532f10b8472b6"]}, {"type": "input", "max": 1, "h": ["6066930486579ab8", "938f135f18fc3c0d"]}, {"type": "input", "max": 1, "h": ["3e7e5572316a1e0c", "9fbc198910e5363b"]}, {"type": "input", "max": 1, "h": ["5c0a169a1017ea7b", "48a2d0668028c637"]}, {"type": "input", "max": 1, "h": ["7792517ac13d22c2", "8b0ffb6068bb647d"]}, {"type": "input", "max": 1, "h": ["6a6185feb62170ad", "03553db4401819cc"]}, {"type": "input", "max": 1, "h": ["78cd628bcbf5c2fd", "2cff43d92ea4fc3f"]}, {"type": "input", "max": 1, "h": ["8319c9c12a2bf1e4", "495f308be16b3855"]}, {"type": "input", "max": 1, "h": ["1f4d4807585db5e4", "c1f800c16a31ee86"]}, {"type": "input", "max": 1, "h": ["72ec17803c04c037", "5df2238591a054a0"]}]}};
+function sha256(ascii){
+  function rr(v,a){return (v>>>a)|(v<<(32-a))}
+  var mp=Math.pow, mw=mp(2,32), result='', i, j, words=[], bl=ascii.length*8;
+  var hash=sha256.h=sha256.h||[], k=sha256.k=sha256.k||[], pc=k.length, comp={};
+  for(var c=2;pc<64;c++){ if(!comp[c]){ for(i=0;i<313;i+=c) comp[i]=c; hash[pc]=(mp(c,.5)*mw)|0; k[pc++]=(mp(c,1/3)*mw)|0; } }
+  ascii+='\x80'; while(ascii.length%64-56) ascii+='\x00';
+  for(i=0;i<ascii.length;i++){ j=ascii.charCodeAt(i); if(j>>8) return; words[i>>2]|=j<<((3-i)%4)*8; }
+  words[words.length]=((bl/mw)|0); words[words.length]=bl;
+  for(j=0;j<words.length;){
+    var w=words.slice(j,j+=16), old=hash; hash=hash.slice(0,8);
+    for(i=0;i<64;i++){
+      var w15=w[i-15], w2=w[i-2], a=hash[0], e=hash[4];
+      var t1=hash[7]+(rr(e,6)^rr(e,11)^rr(e,25))+((e&hash[5])^((~e)&hash[6]))+k[i]+(w[i]=(i<16)?w[i]:(w[i-16]+(rr(w15,7)^rr(w15,18)^(w15>>>3))+w[i-7]+(rr(w2,17)^rr(w2,19)^(w2>>>10)))|0);
+      var t2=(rr(a,2)^rr(a,13)^rr(a,22))+((a&hash[1])^(a&hash[2])^(hash[1]&hash[2]));
+      hash=[(t1+t2)|0].concat(hash); hash[4]=(hash[4]+t1)|0;
+    }
+    for(i=0;i<8;i++) hash[i]=(hash[i]+old[i])|0;
+  }
+  for(i=0;i<8;i++) for(j=3;j+1;j--){ var b=(hash[i]>>(j*8))&255; result+=((b<16)?0:'')+b.toString(16); }
+  return result;
+}
+// Движок работы. Данные приходят в W (их подставляет build.py).
+// Сайт PolyCodeHub читает #timer, #f-name, #f-class, #who, #score, #sum: эти имена не менять.
+var VARIANT=0, STARTED=0, DONE=false, DEADLINE=0, TIMER=null, LIMIT=W.minutes*60*1000;
+function q(s,r){return (r||document).querySelector(s)}
+function qa(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))}
+function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e}
+function HH(x){return String(sha256(unescape(encodeURIComponent('pch|v'+VARIANT+'|'+x)))).slice(0,16)}
+function norm(s){return String(s).toLowerCase().replace(/ё/g,'е').replace(/,/g,'.').replace(/\s+/g,'')}
+// шкала: проценты -> отметка
+function gradeMark(pct){
+  var p=Math.round(pct), t=W.grade>=10?[50,70,90]:[41,65,84];
+  return p>=t[2]?5:(p>=t[1]?4:(p>=t[0]?3:2));
+}
+function openRef(){var r=q('#refm'); if(r) r.style.display='flex'}
+function closeRef(){var r=q('#refm'); if(r) r.style.display='none'}
+function closeModal(){q('#modal').style.display='none'}
+document.addEventListener('keydown',function(e){if(e.key==='Escape') closeRef()});
+function sameRows(got,exp){
+  return got.length===exp.length && exp.slice().sort().join()===got.slice().sort().join();
+}
+function grade(){
+  return qa('#tasks .task').map(function(t,i){
+    var key=W.keys[VARIANT][i], r={n:i+1,el:t,max:key.max,pts:0,note:'',shown:[]};
+    if(key.type==='choice'){
+      var chosen=qa('input:checked',t);
+      var value=chosen.map(function(c){return c.value}).sort().join(',');
+      r.name='выбор ответа';
+      r.pts=chosen.length && HH('c'+i+'|'+value)===key.h ? key.max : 0;
+      r.shown=[chosen.length?chosen.map(function(c){return q('.otext',c.parentNode).textContent}).join('; '):'нет ответа'];
+    } else if(key.type==='input'){
+      var v=q('input.ans',t).value.trim();
+      r.name='краткий ответ';
+      r.pts=v && key.h.indexOf(HH('i'+i+'|'+norm(v)))>=0 ? key.max : 0;
+      r.shown=[v||'нет ответа'];
+    } else if(key.type==='match'){
+      r.name='соответствие';
+      var good=0;
+      qa('table.mt tr',t).forEach(function(tr,n){
+        var s=q('select',tr), ok=s.value!=='' && HH('m'+i+'|'+n+'|'+s.value)===key.h[n];
+        if(ok) good++;
+        tr.dataset.ok=ok?'1':'0';
+        r.shown.push(q('td',tr).textContent+' → '+(s.value?s.options[s.selectedIndex].text:'нет ответа')+(ok?' ✓':' ✗'));
+      });
+      r.good=good; r.of=key.h.length;
+      r.pts=good===key.h.length?key.max:0;
+      if(!r.pts) r.note='верно '+good+' из '+key.h.length;
+    } else {
+      var rows=qa('tbody tr',t).map(function(tr){return qa('td',tr).map(function(td){var x=q('input',td);return (x?x.value:td.textContent).trim()})});
+      r.shown=rows.map(function(c){return c.map(function(x){return x===''?'_':x}).join(' | ')});
+      r.name='таблица';
+      if(key.two){   // 1 балл за промежуточные столбцы, 1 балл за итоговый
+        var pa=sameRows(rows.map(function(c){return HH('a'+i+'|'+c.slice(0,-1).map(norm).join(';'))}),key.a);
+        var pb=sameRows(rows.map(function(c){return HH('b'+i+'|'+c.slice(0,key.given).concat(c.slice(-1)).map(norm).join(';'))}),key.b);
+        r.pts=(pa?1:0)+(pb?1:0);
+        if(r.pts===1) r.note=pa?'промежуточные столбцы верны, итоговый неверен':'итоговый столбец верен, промежуточные неверны';
+      } else {
+        r.pts=sameRows(rows.map(function(c){return HH('t'+i+'|'+c.map(norm).join(';'))}),key.h)?key.max:0;
+      }
+    }
+    if(r.max>1) r.name+=' ('+r.max+' балла)';
+    return r;
+  });
+}
+function filled(){return q('#f-name').value.trim() && q('#f-class').value.trim()}
+function askFinish(){q('#modal').style.display='flex'}
+function finish(){
+  closeModal(); if(DONE) return; DONE=true; if(TIMER) clearInterval(TIMER);
+  // без таймера: сколько секунд ушло, сайт берёт отсюда (нужно записать до #score)
+  if(!W.minutes) q('#timer').setAttribute('data-spent', Math.round((Date.now()-STARTED)/1000));
+  var res=grade(), pts=res.reduce(function(a,r){return a+r.pts},0), total=res.reduce(function(a,r){return a+r.max},0);
+  var pct=Math.round(pts/total*1000)/10, mark=gradeMark(pct);
+  // отметка из частей: у каждой своя, итоговая — среднее с округлением вверх
+  var box=q('#parts'); box.innerHTML='';
+  if(W.parts.length){
+    var marks=W.parts.map(function(p){
+      var list=res.slice(p.from-1,p.to), m, text;
+      if(p.pairs){
+        var g=list.reduce(function(a,r){return a+r.good},0), of=list.reduce(function(a,r){return a+r.of},0);
+        m=gradeMark(g/of*100); text='верно '+g+' из '+of+' ('+Math.round(g/of*100)+'%)';
+      } else {
+        var ok=list.filter(function(r){return r.pts===r.max}).length;
+        m=p.marks?p.marks[ok]:gradeMark(ok/list.length*100); text='верно '+ok+' из '+list.length;
+      }
+      var line=el('div','part-line',p.name+': '+text+' → отметка '); line.appendChild(el('b','',String(m))); box.appendChild(line);
+      return m;
+    });
+    mark=Math.ceil(marks.reduce(function(a,m){return a+m},0)/marks.length);
+  }
+  qa('#tasks input, #tasks select').forEach(function(i){ if(i.type==='text') i.readOnly=true; else i.disabled=true; });
+  q('#finish-btn').style.display='none';
+  var tb=q('#sum'); tb.innerHTML='';
+  var head=el('tr'); ['№','Ваш ответ','Результат'].forEach(function(h){head.appendChild(el('th','',h))}); tb.appendChild(head);
+  res.forEach(function(r){
+    var cls=r.pts===r.max?'ok':(r.pts===0?'bad':'part');
+    var word=cls==='ok'?'верно':(cls==='bad'?'неверно':'частично: '+r.pts+' из '+r.max);
+    r.el.classList.add(cls);
+    q('.num',r.el).appendChild(el('span','badge',(cls==='ok'?'✓ ':cls==='bad'?'✗ ':'◐ ')+word));
+    var tr=el('tr',cls), td=el('td');
+    tr.appendChild(el('td','',r.n+'. '+r.name));
+    r.shown.forEach(function(line,i){ if(i) td.appendChild(el('br')); td.appendChild(document.createTextNode(line)) });
+    tr.appendChild(td); tr.appendChild(el('td','st',word+(r.note?' ('+r.note+')':''))); tb.appendChild(tr);
+  });
+  // порядок важен: #score заполняется последним из видимого, сайт ждёт именно его
+  q('#who').textContent=q('#f-name').value.trim()+', '+q('#f-class').value.trim()+' класс, вариант '+VARIANT;
+  var sc=q('#score'); sc.innerHTML='';
+  sc.appendChild(document.createTextNode('Набрано баллов: '));
+  sc.appendChild(el('b','',pts+' из '+total));
+  sc.appendChild(document.createTextNode(' ('+pct+'%). Отметка: '));
+  sc.appendChild(el('b','',String(mark)));
+  q('#result').style.display='block';
+  q('#result').scrollIntoView({behavior:'smooth'});
+}
+function pick(v){
+  VARIANT=v;
+  q('#vtitle2').textContent=W.subtitle+(W.variants>1?' · Вариант '+v:'');
+  q('#start').style.display='none'; q('#reg').style.display='block'; scrollTo(0,0);
+}
+function back(){VARIANT=0; q('#reg').style.display='none'; q('#start').style.display='block'; scrollTo(0,0)}
+function tick(){
+  if(DONE) return;
+  var left=Math.max(0,Math.ceil((DEADLINE-Date.now())/1000)), m=Math.floor(left/60), s=left%60;
+  q('#timer').textContent=(m<10?'0':'')+m+':'+(s<10?'0':'')+s;
+  if(left<=60) q('#timerbar').classList.add('low');
+  if(left<=0){ q('#timeup').textContent='Время вышло'; closeRef(); finish(); }
+}
+function begin(){
+  if(!filled()){q('#err').style.display='block';return}
+  q('#err').style.display='none';
+  q('#f-name').readOnly=true; q('#f-class').readOnly=true;
+  q('#vtitle').textContent=q('#vtitle2').textContent;
+  q('#whoami').textContent=q('#f-name').value.trim()+', '+q('#f-class').value.trim()+' класс';
+  q('#tasks').appendChild(document.importNode(q('#tpl'+VARIANT).content,true));
+  q('#reg').style.display='none'; q('#work').style.display='block'; scrollTo(0,0);
+  STARTED=Date.now();
+  if(W.minutes){ DEADLINE=STARTED+LIMIT; tick(); TIMER=setInterval(tick,250); }
+}
+// тренажёр: проверка после каждого задания, попытки не ограничены, после трёх неудач можно открыть ответ
+function practice(){
+  VARIANT=1;
+  q('#start').style.display='none'; q('#work').style.display='block'; q('.finish').style.display='none';
+  q('#vtitle').textContent=W.subtitle;
+  q('#tasks').appendChild(document.importNode(q('#tpl1').content,true));
+  var tasks=qa('#tasks .task'), done=0, count=el('div','solved');
+  function total(){count.textContent='Решено '+done+' из '+tasks.length}
+  total(); q('#tasks').insertBefore(count,tasks[0]);
+  tasks.forEach(function(t,i){
+    var wrong=[], solved=false;
+    var bar=el('div','pr'), check=el('button','btn','Проверить'), show=el('button','btn show','Показать правильный ответ');
+    var msg=el('div','msg'), answer=el('div','right');
+    check.type=show.type='button'; show.style.display=answer.style.display='none';
+    bar.appendChild(check); bar.appendChild(show); t.appendChild(bar); t.appendChild(msg); t.appendChild(answer);
+    function state(){
+      return qa('input,select',t).map(function(x){return x.type==='radio'||x.type==='checkbox'?x.checked:norm(x.value)}).join('~');
+    }
+    function empty(){
+      return !qa('input,select',t).some(function(x){return x.type==='radio'||x.type==='checkbox'?x.checked:x.value.trim()!==''});
+    }
+    function reset(){
+      t.classList.remove('ok','bad'); msg.textContent=''; qa('tr[data-ok]',t).forEach(function(r){r.removeAttribute('data-ok')});
+      if(solved){solved=false; done--; total()}
+    }
+    function run(){
+      if(empty()){msg.textContent='Сначала впиши или выбери ответ.'; return}
+      var r=grade()[i];
+      t.classList.remove('ok','bad');
+      if(r.pts===r.max){
+        t.classList.add('ok'); msg.textContent='✓ Верно! Молодец!';
+        if(!solved){solved=true; done++; total()}
+        return;
+      }
+      t.classList.add('bad');
+      var s=state(), again=wrong.indexOf(s)>=0;
+      if(!again) wrong.push(s);
+      msg.textContent=(again?'✗ Этот ответ уже был, он неверный.':'✗ Пока неверно. Попробуй ещё раз.')+' Попыток: '+wrong.length;
+      if(wrong.length>=3 && answer.style.display==='none') show.style.display='';
+    }
+    check.onclick=run;
+    show.onclick=function(){
+      answer.innerHTML='<b>Правильный ответ:</b><br>'+decodeURIComponent(escape(atob(t.dataset.show)));
+      answer.style.display=''; show.style.display='none';
+    };
+    t.addEventListener('input',reset); t.addEventListener('change',reset);
+    t.addEventListener('keydown',function(e){if(e.key==='Enter' && e.target.tagName==='INPUT'){e.preventDefault(); run()}});
+  });
+}
+if(W.practice) practice();
+else if(W.variants===1){ pick(1); q('button.back').style.display='none'; }
+</script></body></html>
