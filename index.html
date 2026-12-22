@@ -47,6 +47,14 @@ button{font:inherit;margin-top:12px;padding:8px 18px;border-radius:10px;border:2
 #clock{font-size:26px;font-weight:500;font-variant-numeric:tabular-nums}
 #clock.low{color:#ffd54a}
 #view header{flex-wrap:wrap}
+.brand{color:var(--blue);font-weight:500;font-size:17px;line-height:1.5;text-decoration:none}
+body>.brand{position:absolute;z-index:2;top:12px;right:16px}
+.home>.brand{display:none}
+#view header{background:#fff;color:var(--blue);border-bottom:2px solid var(--sky)}
+#view .side{display:flex;align-items:center;gap:14px}
+#view button{background:#fff;border-color:transparent;color:var(--blue)}
+#view button:hover{background:var(--sky)}
+#clock.low{color:#b71c1c}
 #view iframe{flex:1;width:100%;border:0}
 </style>
 </head>
@@ -61,6 +69,7 @@ button{font:inherit;margin-top:12px;padding:8px 18px;border-radius:10px;border:2
 <circle cx="1010" cy="50" r="10"/>
 <g transform="translate(520 75) rotate(28)"><path d="M-34 0C-15-20 15-20 36-8V8C15 20-15 20-34 0ZM16-15l26-10-6 19M16 15l26 10-6-19M36-6l18 6-18 6"/><circle cx="-4" cy="0" r="7"/></g>
 <path d="M640 35Q640 55 652.0 55Q640 55 640 75Q640 55 628.0 55Q640 55 640 35Z"/><path d="M390 282Q390 300 400.8 300Q390 300 390 318Q390 300 379.2 300Q390 300 390 282Z"/><path d="M490 356Q490 370 498.4 370Q490 370 490 384Q490 370 481.6 370Q490 370 490 356Z"/><path d="M1090 118Q1090 130 1097.2 130Q1090 130 1090 142Q1090 130 1082.8 130Q1090 130 1090 118Z"/><path d="M1100 408Q1100 430 1113.2 430Q1100 430 1100 452Q1100 430 1086.8 430Q1100 430 1100 408Z"/><path d="M1030 320Q1030 330 1036.0 330Q1030 330 1030 340Q1030 330 1024.0 330Q1030 330 1030 320Z"/></g></svg>
+<a class="brand" href="#home">PolyCodeHub</a>
 <main>
 <nav id="crumbs"></nav>
 <h1 id="title"></h1>
@@ -174,7 +183,7 @@ function watchResult(frame, work, bar, spent){
 function showPage(html){
   const view = document.createElement('div');
   view.id = 'view';
-  view.innerHTML = '<header><button type="button">← Выйти из работы</button><b id="clock"></b><span role="status">PolyCodeHub</span></header><iframe title="Работа"></iframe>';
+  view.innerHTML = '<header><button type="button">← Выйти из работы</button><b id="clock"></b><div class="side"><span role="status"></span><b class="brand">PolyCodeHub</b></div></header><iframe title="Работа"></iframe>';
   view.querySelector('button').onclick = () => {
     if (confirm('Выйти из работы? Введённые ответы пропадут.')) location.hash = location.hash.match(/^#class-\d+-(training|control)/)[0];
   };
