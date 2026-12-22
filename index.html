@@ -23,6 +23,8 @@ p{margin:0 0 32px}
 .btn:hover{background:#fff;color:var(--blue)}
 .btn:focus-visible{outline:3px solid var(--red);outline-offset:3px}
 .num{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#fff;border:3px solid var(--red);color:var(--blue);font-size:20px}
+/* список работ: каждая новая работа отдельной строкой */
+.btn[href*="-training-"],.btn[href*="-control-"]{grid-column:1/-1;min-height:72px;padding:14px 22px}
 .stub{grid-column:1/-1;background:#fff;border:2px solid var(--blue);border-radius:18px;padding:22px}
 .home{background:radial-gradient(circle at 15% 10%,#17146a,transparent 55%),radial-gradient(circle at 100% 100%,#43189c,transparent 45%),#08053a;color:#fff}
 .home #bg{color:#6f7fd0;opacity:.22}
@@ -146,7 +148,7 @@ function dressWork(frame, clock){
     clock.textContent = left ? `Осталось ${timer.textContent}` : 'Время вышло';
     clock.classList.toggle('low', left <= 60);
   }).observe(timer, {childList:true, characterData:true, subtree:true});
-  return () => { const t = limit - seconds(); return `${Math.floor(t / 60)} мин ${t % 60} сек`; };
+  return () => { const t = +(timer.dataset.spent ?? limit - seconds()); return `${Math.floor(t / 60)} мин ${t % 60} сек`; };
 }
 
 // когда ученик завершил контрольную, результат уходит в таблицу учителя
